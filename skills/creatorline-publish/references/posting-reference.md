@@ -38,6 +38,7 @@ You cannot change or delete it afterwards from here, so get the words right firs
 | `photo_cover_index` | no | TikTok photo carousels: the cover photo, 0-based into `asset_ids` |
 | `platform_settings` | no | Per platform, keyed by a channel the post targets: `caption` and `scheduled_for` everywhere, plus `title` and `visibility` (`public`, `unlisted`, `private`) on `YouTube`. All values are strings |
 | `device_day` | no | A post for a phone account only: the day it goes out, `YYYY-MM-DD`, a US (Pacific) day, today or later. Section 9 |
+| `device_time` | no | With `device_day`, a post for a phone account only: the hour, `HH:MM` US Pacific. TikTok 08:00 to 19:59, Instagram 09:00 to 17:59. Section 9 |
 | `music_link` | no | A post for a phone account only: the link of a sound on that account's own platform. Section 9 |
 | `mute_music` | no | With `music_link` on a video: the sound is attached muted and the video's own sound plays |
 | `physical_device` | no | The brand's own older phone binding. Section 9 |
@@ -155,8 +156,8 @@ person. The page may not be in the app's menu, so the link is the way in: always
 newest first). Each row: `id`, `status`,
 `caption`, `channels`, `urls` (live links, once a platform confirms), `scheduled_for` and
 `timezone` (before it goes out), `error` (why it did not go out), `draft`, `made_with_ai`.
-A post for a phone account also carries `device_post_day`, `device_post_time`, `device_day` and
-`device_error` (section 9). There is no title: find a post by the start of its caption and its channels. A queued post's
+A post for a phone account also carries `device_post_day`, `device_post_time`, `device_day`,
+`device_time`, `device_held` and `device_error` (section 9). There is no title: find a post by the start of its caption and its channels. A queued post's
 `scheduled_for` is a full date and time in UTC: say it in the brand's zone.
 
 | `status` | Meaning | Tell the person |
@@ -165,7 +166,8 @@ A post for a phone account also carries `device_post_day`, `device_post_time`, `
 | `approved` | Approved, being handed over | "On its way" |
 | `scheduled` | Handed over; goes out at its time | "Scheduled for <time>" |
 | `scheduled` with `error` | The hand-off failed; it stays scheduled | The reason; offer `publish_post` again (the retry) |
-| `scheduled` with `device_post_day` | On its phone, for that US day | "Goes out on <day>"; the hour from `device_post_time` when it is there |
+| `scheduled` with `device_post_day` | On its phone, for that US day | "Goes out on <day>"; the hour from `device_time` (picked) or `device_post_time` when it is there |
+| `scheduled` with `device_held: true` | Instagram: waiting in Creatorline for its hour | "Goes to the phone on <day> at <device_time> US time; Instagram posts it after that" |
 | `scheduled` with `device_error` | Not on its phone | The reason; when it says it will not be tried again by itself, offer `publish_post` again |
 | `published` with `urls` | Live | One link per platform from `urls` |
 | `published` without `urls` | Sent; the platforms have not shown it yet | "On its way, live in a few minutes" |
@@ -206,6 +208,9 @@ the message.
 | "A post goes out through one physical-device account" | Two phone accounts in one post | One post per phone account |
 | "A post that goes out only from a physical-device account takes no time" | `scheduled_for` on a phone-only post | Leave it out; `device_day` for a day |
 | "`device_day` is a US (Pacific) day ..." | A past day, or not `YYYY-MM-DD` | Today or later, as `YYYY-MM-DD` |
+| "An Instagram phone post takes an hour from 09:00 to 17:59 (US Pacific)", "`device_time` is a US Pacific hour, HH:MM, from 08:00 to 19:59" | An hour outside the account's hours | An hour inside them, or leave `device_time` out |
+| "`device_day` and `device_time` together are already past" | The hour has passed | A later hour or day |
+| "Instagram phone hours are switched off right now" | Instagram hours are paused on our side | Leave `device_time` out: the post goes out on its day |
 | "This account posts on <platform>, so `music_link` must be ..." | A sound of the other platform, or not a sound's link | The sound's link copied from that platform's app |
 | "This take was filmed for @x" | A take made for one account, posted to another | Leave `connection_ids` and `channels` out: the post goes to the account the take was filmed for |
 | "The post could not be handed to the connected phone (...)" | The phone's service refused it | Say why. It stays scheduled; `publish_post` again is the retry |
@@ -237,8 +242,10 @@ What is different:
 | Rule | Detail |
 |---|---|
 | One phone account per post | A post for two phone accounts is refused: make one post each |
-| A day, never an hour | The phone's service picks the hour itself. A phone-only post takes no `scheduled_for`, and one is refused |
-| The day is a US day | `device_day`, `device_post_day` and `first_posting_day` are US (Pacific) days, taken as written. Say "Monday the 16th, US time", never an hour |
+| A day, and an hour only when asked | A phone-only post takes no `scheduled_for` (refused). It takes `device_day`, and `device_time` only when the person names an hour. Left out, the phone's service picks the hour |
+| The hours | US Pacific. TikTok: 08:00 to 19:59, the post goes out at that hour. Instagram: 09:00 to 17:59, the post waits in Creatorline and goes to its phone at that hour, and Instagram posts it after that (usually within the hour, not to the minute) |
+| The day is a US day | `device_day`, `device_time`, `device_post_day` and `first_posting_day` are US (Pacific), taken as written. Say "Monday the 16th, US time" and, with an hour, "at 14:00 US Pacific" |
+| A busy day | When the account already has a post that day, or its daily limits do not fit the hour, the post still goes out that day, maybe at another hour. Say so when you set an hour |
 | No draft | `draft` cannot be combined with a phone account |
 | A sound by its link | `music_link`: the link of a sound on that account's own platform (a TikTok sound for a TikTok account, an Instagram audio for an Instagram account), copied from the app. `mute_music: true` attaches it muted, so the video's own sound plays |
 
@@ -264,7 +271,8 @@ goes out on that day, whatever the account's numbers.
   approved, so the batch spreads the way the person expects.
 
 **Creating the post.** `create_post` with the phone account in `connection_ids`, no
-`scheduled_for`, and `device_day` only when the person named a day:
+`scheduled_for`, `device_day` only when the person named a day, and `device_time` only when
+they named an hour too (`"device_day": "2026-11-20", "device_time": "14:00"`):
 
 ```json
 {
@@ -279,9 +287,14 @@ goes out on that day, whatever the account's numbers.
 ```
 
 **Sending it.** The review queue's Approve, or `publish_post` after the person's yes (any
-`mode`: a phone post takes its day either way, and no time). The answer's `goes_out` names the
-US day. Pass it on as a day: "It goes out on Monday the 16th, US time; the phone picks the
-hour."
+`mode`: a phone post takes its own day and hour either way, never `scheduled_for`). The
+answer's `goes_out` names the US day, and the hour when one was picked. Pass it on in those
+words:
+
+- A day only: "It goes out on Monday the 16th, US time; the phone picks the hour."
+- TikTok with an hour: "It goes out on Monday the 16th at 14:00 US Pacific."
+- Instagram with an hour (`device_held: true`): "It goes to the phone on Monday the 16th at
+  14:00 US Pacific, and Instagram posts it after that."
 
 **Reading it back.** `list_posts` (with `batch_id` for a batch):
 
@@ -290,16 +303,22 @@ hour."
 | `device_post_day` | The US day the post holds on its phone |
 | `device_post_time` | The hour the phone's service picked, in UTC, once known |
 | `device_day` | The day a person picked, when one was |
+| `device_time` | The hour a person picked (US Pacific), when one was |
+| `device_held` | `true`: an Instagram post waiting in Creatorline until `device_time`, when it goes to its phone. Not an error |
 | `device_error` | Why the post is not on its phone. It says whether it is tried again by itself; when it is not, `publish_post` on the same post tries once more, after a short yes |
 
 **Moving it: `move_post_day`.** For an approved post that has not gone out. Ask first.
 
 ```json
-{"clip_id": "<the post's id>", "device_day": "2026-11-18"}
+{"clip_id": "<the post's id>", "device_day": "2026-11-18", "device_time": "15:30"}
 ```
 
-The answer's `on_phone: false` means the old post came off the phone and the new one could not
-be made yet: say so, and that it is tried again within the hour.
+- `device_time` sets the hour, in the account's hours (above). Left out, an hour picked before
+  is kept when it is still ahead on the new day; `""` clears it and the phone picks the hour.
+- The answer's `held: true` (Instagram): it waits in Creatorline and goes to its phone at that
+  hour.
+- The answer's `on_phone: false` means the old post came off the phone and the new one could
+  not be made yet: say so, and that it is tried again within the hour.
 
 **A batch for several phone accounts** (one take per account, section 8 for the rest):
 
