@@ -24,7 +24,7 @@ below are placeholders: take them from the tools, never from the person.
 | Tool | `generate_character_swap` |
 | `model` | `character-swap-transfer` (Transfer, the default) or `character-swap-replace` (Replace). Pass it: it is the mode. |
 | `inputs.source_video` | Required. One video: an asset id, a direct file link, or a TikTok / Instagram post link. Import it first anyway: the import gives you its length. |
-| `model` for more than two people | `character-swap-recast` (Recast): up to four people, the avatars in their own clothes, at most 15 s. Section 3. |
+| `model` for more than two people | `character-swap-recast` (Recast): up to four people, the avatars in their own clothes, as long as the video (at most 45 s), no `params.duration`. Section 3. |
 | `inputs.character` | Optional. ONLY the avatars beside the first one, as asset ids: one on Transfer and Replace (two people in total), up to three on Recast (four in total). The first avatar (`avatar_id`, else the brand's default) goes in by itself: never list it here, or it is sent twice. |
 | `inputs.other_elements` | Transfer only. Up to 6 images: a place, a garment, a product. |
 | `inputs.outfit` | Replace only. One image of clothes, worn by the main avatar. |
@@ -84,7 +84,15 @@ who.
 **Three or four avatars: Recast.** `character-swap-recast` films the video again with up to
 four avatars, each in its own clothes. `avatar_id` is the first; `inputs.character` holds the
 other two or three, in order. The first replaces the main person, the second the other one,
-and the prompt says whom the third and fourth replace. At most 15 seconds.
+and the prompt says whom the third and fourth replace.
+
+- **Length:** the take is as long as the video, at most 45 seconds; a longer video uses its
+  first 45 (cut it first to film another part, [sources](sources.md)). Recast takes no
+  `params.duration`: leave it out (one sent is ignored). It is billed on the seconds filmed.
+- **Shape:** up to 15 s the take follows `params.aspect_ratio`. Over 15 s it keeps the video's
+  own shape, whatever `aspect_ratio` says, so send a 9:16 or 16:9 video; crop a wider or odd
+  one to 9:16 or 16:9 before the call.
+- A take over 15 s takes longer to film: about 10 to 15 minutes.
 
 ```json
 {

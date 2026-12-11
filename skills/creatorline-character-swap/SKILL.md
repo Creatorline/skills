@@ -44,7 +44,7 @@ to before anything ran.
 |---|---|---|---|
 | **Transfer** (`character-swap-transfer`, the default) | Moves, camera, cuts, setting, sound, and the performer's clothes | Face, hair, body | "Put my avatar in this video." Most requests. |
 | **Replace** (`character-swap-replace`) | Moves, camera, cuts, setting, sound | Face, hair, body, and the clothes in its own image or in an Outfit image | "As she looks", "in her own clothes", "wearing this outfit" |
-| **Recast** (`character-swap-recast`) | Every move and every cut, and the sound. The whole take is filmed again | Face, hair, body and its own clothes, for up to FOUR people; optionally a new place from one photo | "All four of them", "move it to this place", more than two people swapped. At most 15 s |
+| **Recast** (`character-swap-recast`) | Every move and every cut, and the sound. The whole take is filmed again | Face, hair, body and its own clothes, for up to FOUR people; optionally a new place from one photo | "All four of them", "move it to this place", more than two people swapped. As long as the video, at most 45 s; over 15 s send a 9:16 or 16:9 video |
 | **Motion** (`generate_motion_control`) | Only the moves: the footage itself is not kept | Its photo, clothes and all, in the video's setting or the photo's own background | "Do this dance on its own", "on a plain background". One person only. |
 | **Reshoot** (`creatorline-reshoot`) | The idea, the beats, the cut rhythm, the sound | A new take: their product, new lines, a new place | They want their own version, not this footage |
 

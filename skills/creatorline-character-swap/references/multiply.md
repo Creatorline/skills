@@ -18,7 +18,7 @@ video with more than one avatar. It makes takes; it posts nothing.
 | Thing | Rule |
 |---|---|
 | The look | The video is filmed again with the avatar in its OWN clothes. Every move and every cut is kept, and so is the video's own sound |
-| Length | At most 15 seconds. A longer source is cut to its first 15 |
+| Length | As long as the video, at most 45 seconds. A longer source is cut to its first 45. Over 15 s the take keeps the video's own shape: send a 9:16 or 16:9 video |
 | Rows | 1 to 12, one per take. Each avatar once, each account once |
 | The mode | Fixed. It takes no `model` |
 | The place | The video's own, or the place in one optional photo (`inputs.location`), the same for every row |
@@ -133,4 +133,4 @@ needs only the take and the words:
 | The test take "must be this brand's take of this same video" | `test_generation_id` belongs to another video or brand: use the test from call 2 and its `source_asset_id` |
 | The balance is short (`sufficient: false`) | A lower quality, fewer rows, or more credits (house rules, section 8) |
 | A take failed | Its credits came back. Say which avatar; offer that one row again, after a yes |
-| The source is longer than 15 seconds | Only its first 15 are filmed. A later part: cut it first ([sources](sources.md)) |
+| The source is longer than 45 seconds | Only its first 45 are filmed. A later part: cut it first ([sources](sources.md)) |
